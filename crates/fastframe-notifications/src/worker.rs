@@ -8,6 +8,10 @@ use tokio::{
 pub(crate) type Response = Pin<Box<dyn Future<Output = Event>>>;
 pub(crate) trait Delivery {
     fn response(&mut self) -> Response;
+    /// The desktop's number for the notification, where there is one.
+    fn desktop_id(&self) -> Option<u32> {
+        None
+    }
     async fn update(&mut self, notification: &Notification) -> Result<(), Error>;
     async fn close(&mut self) -> Result<(), Error>;
 }
@@ -164,6 +168,9 @@ async fn deliver<B: Backend>(
             return;
         }
     };
+    if let Some(id) = delivery.desktop_id() {
+        events.send(Event::DesktopId(id));
+    }
     events.send(Event::Shown);
     let mut response = delivery.response();
     let mut revision = initial.revision;

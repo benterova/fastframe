@@ -299,6 +299,10 @@ fn valid_key(key: &str) -> bool {
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Event {
+    /// The desktop's own number for the notification, on Linux, just before
+    /// [`Event::Shown`]. A desktop that starts the app for a click made after
+    /// the app was closed can name the notification with it.
+    DesktopId(u32),
     /// Accepted by the OS, which may suppress presentation because of Focus or preferences.
     Shown,
     /// The user clicked the notification.

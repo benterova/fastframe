@@ -257,6 +257,9 @@ impl worker::Delivery for Delivered {
     fn response(&mut self) -> worker::Response {
         self.response.take().expect("response requested once")
     }
+    fn desktop_id(&self) -> Option<u32> {
+        Some(self.id)
+    }
     async fn update(&mut self, value: &Notification) -> Result<(), Error> {
         let updated = self.session.post(&self.app, value, self.id).await?;
         if updated != self.id {
