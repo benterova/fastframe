@@ -9,6 +9,7 @@ use std::time::Duration;
 use mpris_server::{LoopStatus, Metadata, PlaybackStatus, Player, Time, TrackId};
 use tokio::sync::mpsc as tokio_mpsc;
 
+use crate::like::{self, Likes};
 use crate::{App, Command, Controller, Playback, Repeat, State, Track, Wake, file_url};
 
 enum Update {
@@ -165,6 +166,12 @@ async fn run(
         player.connect_open_uri(move |_, uri| send(Command::OpenUri(uri.to_owned())));
     }
 
+    // Players without it have no heart, and all else works without it.
+    let likes = Likes::new(prefix.clone(), send.clone());
+    if let Err(error) = player.connection().object_server().at(like::PATH, likes).await {
+        log::warn!("no likes in the media controls: {error}");
+    }
+
     let server = player.run();
     let apply = async {
         let mut published: Option<State> = None;
@@ -223,6 +230,14 @@ async fn publish(
         let _ = player
             .set_metadata(metadata(state.track.as_ref(), prefix))
             .await;
+    }
+    let id = |state: &State| state.track.as_ref().map(|track| track.id.clone());
+    if changed(&|p| p.liked == state.liked && id(p) == id(state)) {
+        let track = id(state).and_then(|id| track_path(prefix, &id));
+        let liked = like::state(track.map(|track| track.into_inner().into()), state.liked);
+        if let Err(error) = Likes::publish(player.connection(), liked).await {
+            log::warn!("cannot tell whether the track is liked: {error}");
+        }
     }
     if changed(&|p| p.controls == state.controls)
         || changed(&|p| p.track.is_some() == state.track.is_some())

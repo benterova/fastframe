@@ -26,7 +26,10 @@ fastframe-desktop = { path = "../fastframe-desktop" }
 # has no media controls on a system that still ships 0.1.5, such as Ubuntu
 # 24.04 and Linux Mint 22 (crmne/spotifast#1582, crmne/spotifast#1611). Move
 # once those are out of use. renovate.json holds it there too.
-mpris-server = { version = "0.10", features = ["tokio"] }
+mpris-server = { version = "0.10", features = ["tokio", "unstable"] }
+# The likes, an interface beside MPRIS (`like.rs`), on mpris-server's own
+# connection: the same zbus.
+zbus = { version = "5", default-features = false }
 # mpris-server speaks zbus with the tokio executor, which fastframe's other
 # Linux crates already turn on. It runs on a current-thread runtime on the
 # controls' own thread, whatever runtime the app uses.

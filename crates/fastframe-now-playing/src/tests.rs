@@ -93,6 +93,20 @@ fn a_new_rate_is_a_change_worth_sending() {
 }
 
 #[test]
+fn a_like_is_a_change_worth_sending() {
+    let unknown = State {
+        liked: Liked::Unknown,
+        ..playing()
+    };
+    let liked = State {
+        liked: Liked::Yes,
+        ..unknown.clone()
+    };
+    assert!(!same_but_position(&unknown, &liked));
+    assert!(same_but_position(&liked, &liked.clone()));
+}
+
+#[test]
 fn an_artwork_url_escapes_what_a_url_would_read() {
     assert_eq!(
         file_url(Path::new("/Users/ada #1/Caches/art/0badc0de"), true),

@@ -44,6 +44,8 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
+mod like;
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod mpris;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod native;
@@ -120,6 +122,20 @@ pub enum Repeat {
     Track,
     /// The playlist, album or queue repeats.
     Playlist,
+}
+
+/// Whether the listener likes the track, as the heart of a music service.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Liked {
+    /// The app has no such mark, or not for this track.
+    #[default]
+    Unsupported,
+    /// The app does not know yet.
+    Unknown,
+    /// Not liked.
+    No,
+    /// Liked.
+    Yes,
 }
 
 /// The track playing, or paused.
@@ -203,6 +219,9 @@ pub struct State {
     pub repeat: Option<Repeat>,
     /// What the controls offer.
     pub controls: Controls,
+    /// Whether the listener likes the track (MPRIS only, on an interface of
+    /// its own: MPRIS has nothing for it).
+    pub liked: Liked,
 }
 
 impl Default for State {
@@ -217,6 +236,7 @@ impl Default for State {
             shuffle: None,
             repeat: None,
             controls: Controls::default(),
+            liked: Liked::default(),
         }
     }
 }
@@ -263,6 +283,14 @@ pub enum Command {
     SetShuffle(bool),
     /// Set what repeats.
     SetRepeat(Repeat),
+    /// Like the track with this [`Track::id`], or take the like back. It says
+    /// what to have, not to change it, so a repeated request does no harm.
+    SetLiked {
+        /// The track meant.
+        track_id: String,
+        /// Whether to like it.
+        liked: bool,
+    },
     /// Open this URI, of a scheme or type in [`App`].
     OpenUri(String),
     /// Bring the window forward, creating it if needed.
@@ -437,6 +465,7 @@ fn same_but_position(left: &State, right: &State) -> bool {
         && left.repeat == right.repeat
         && playback_rate(left.rate) == playback_rate(right.rate)
         && left.controls == right.controls
+        && left.liked == right.liked
 }
 
 /// A `file://` URL for an artwork file. macOS reads the whole string as a
