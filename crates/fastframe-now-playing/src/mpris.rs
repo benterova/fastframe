@@ -166,14 +166,17 @@ async fn run(
         player.connect_open_uri(move |_, uri| send(Command::OpenUri(uri.to_owned())));
     }
 
-    // Players without it have no heart, and all else works without it.
     let likes = Likes::new(prefix.clone(), send.clone());
-    if let Err(error) = player.connection().object_server().at(like::PATH, likes).await {
-        log::warn!("no likes in the media controls: {error}");
-    }
-
     let server = player.run();
     let apply = async {
+        // Beside the running server, not before it: the name is on the bus
+        // already, a client's question holds the objects until the server
+        // answers, and adding an object waits for that. Without the likes
+        // there is no heart, and all else works.
+        let objects = player.connection().object_server();
+        if let Err(error) = objects.at(like::PATH, likes).await {
+            log::warn!("no likes in the media controls: {error}");
+        }
         let mut published: Option<State> = None;
         loop {
             // A held level goes out before any update the app queued after
